@@ -1,0 +1,415 @@
+diff --git a/apps/SOURCES b/apps/SOURCES
+index c8b21daf3..61f734189 100644
+--- a/apps/SOURCES
++++ b/apps/SOURCES
+@@ -62,6 +62,9 @@ tree.c
+ tagtree.c
+ #endif
+ filetree.c
++#if defined(PLAB_FAKE_DONGLE) && !defined(IPOD_ACCESSORY_PROTOCOL)
++iap/iap-plab-fake.c
++#endif
+ #ifdef IPOD_ACCESSORY_PROTOCOL
+ iap/iap-core.c
+ iap/iap-lingo0.c
+@@ -71,6 +74,7 @@ iap/iap-lingo1.c
+ iap/iap-lingo2.c
+ iap/iap-lingo3.c
+ iap/iap-lingo4.c
++iap/iap-lingo-plab.c
+ #if CONFIG_TUNER
+ iap/iap-lingo7.c
+ #endif
+diff --git a/apps/iap/iap-core.c b/apps/iap/iap-core.c
+index 881d2ad0c..c9b0bef1d 100644
+--- a/apps/iap/iap-core.c
++++ b/apps/iap/iap-core.c
+@@ -23,6 +23,7 @@
+ #include "panic.h"
+ #include "iap-core.h"
+ #include "iap-lingo.h"
++#include "iap-plab.h"
+ #include "button.h"
+ #include "config.h"
+ #include "cpu.h"
+@@ -69,6 +70,7 @@
+ #define IAP_EV_TICK         (1)     /* The regular task timeout */
+ #define IAP_EV_MSG_RCVD     (2)     /* A complete message has been received from the device */
+ #define IAP_EV_MALLOC       (3)     /* Allocate memory for the RX/TX buffers */
++#define IAP_EV_PLAB_TX      (4)     /* The PLAB channel has messages to send */
+ 
+ static bool iap_started = false;
+ static bool iap_setupflag = false, iap_running = false;
+@@ -358,6 +360,7 @@ void iap_reset_state(IF_IAP_MP_NONVOID(int port))
+     iap_rx_discards++;
+     restore_irq(level);
+ 
++    iap_plab_reset();
+     iap_reset_device(&device);
+     iap_bitrate_set(global_settings.serial_bitrate);
+ }
+@@ -390,6 +393,10 @@ void iap_reset_device(struct device_t* device)
+ 
+     interface_state = IST_STANDARD;
+ 
++    /* The PLAB session survives a new identification, see
++     * iap_plab_session_reset(); iap_reset_state() ends it */
++    iap_plab_session_reset();
++
+     /* Release a button the accessory was holding. A held seek keeps
+      * iap_timeoutbtn up for several seconds, and nothing will send the
+      * release now.
+@@ -525,6 +532,9 @@ static void iap_thread(void)
+             case IAP_EV_TICK:
+             {
+                 iap_periodic();
++                /* PLAB: volume changes, messages whose event was lost */
++                iap_plab_periodic();
++                iap_plab_tx_flush();
+                 /* pick up packets whose IAP_EV_MSG_RCVD event was lost
+                    to a queue overflow, they would otherwise sit in the
+                    RX buffer until the next packet arrives */
+@@ -539,6 +549,14 @@ static void iap_thread(void)
+                 break;
+             }
+ 
++            /* Send messages queued by the ipair plugin */
++            case IAP_EV_PLAB_TX:
++            {
++                if (iap_running)
++                    iap_plab_tx_flush();
++                break;
++            }
++
+             /* Handle memory allocation. This is used only once, during
+              * startup
+              */
+@@ -656,6 +674,18 @@ static void iap_malloc(void)
+                      (intptr_t)NULL);
+ }
+ 
++/* For the PLAB channel, see iap-lingo-plab.c */
++bool iap_plab_running(void)
++{
++    return iap_running;
++}
++
++void iap_plab_kick(void)
++{
++    if (iap_setupflag)
++        queue_post(&iap_queue, IAP_EV_PLAB_TX, 0);
++}
++
+ void iap_bitrate_set(const int ratenum)
+ {
+     switch(ratenum)
+@@ -1902,6 +1932,7 @@ void iap_handlepkt(void)
+     int level;
+     int length;
+     unsigned int discards;
++    bool poke;
+ 
+     if(!iap_setupflag) return;
+     if(!iap_running) return;
+@@ -1945,8 +1976,16 @@ void iap_handlepkt(void)
+             return;
+         }
+ 
++        /* Accessory traffic counts as use and keeps the player on. Not
++         * the iPair keepalive and status traffic though, or a paused
++         * iPod with the dongle plugged in would never power off; only a
++         * volume change made on the dongle or headphones counts. */
++        poke = true;
+         if (length != 0) {
+             unsigned char mode = *(iap_rxstart+2);
++            if (mode == IAP_PLAB_LINGO && length >= 2
++                && *(iap_rxstart+3) != 0xC4)
++                poke = false;
+             switch (mode) {
+             case 0: iap_handlepkt_mode0(length, iap_rxstart+2); break;
+ #ifdef HAVE_LINE_REC
+@@ -1956,6 +1995,9 @@ void iap_handlepkt(void)
+             case 3: iap_handlepkt_mode3(length, iap_rxstart+2); break;
+             case 4: iap_handlepkt_mode4(length, iap_rxstart+2); break;
+             case 5: iap_handlepkt_mode5(length, iap_rxstart+2); break;
++            case IAP_PLAB_LINGO:
++                iap_handlepkt_plab(length, iap_rxstart+2);
++                break;
+ #if CONFIG_TUNER
+             case 7: iap_handlepkt_mode7(length, iap_rxstart+2); break;
+ #endif
+@@ -1988,7 +2030,8 @@ void iap_handlepkt(void)
+         restore_irq(level);
+ 
+         /* poke the poweroff timer */
+-        reset_poweroff_timer();
++        if (poke)
++            reset_poweroff_timer();
+     }
+ }
+ 
+diff --git a/apps/iap/iap-lingo2.c b/apps/iap/iap-lingo2.c
+index ea1c33a65..e8e050aff 100644
+--- a/apps/iap/iap-lingo2.c
++++ b/apps/iap/iap-lingo2.c
+@@ -25,6 +25,7 @@
+ 
+ #include "iap-core.h"
+ #include "iap-lingo.h"
++#include "iap-plab.h"
+ #include "system.h"
+ #include "button.h"
+ #include "audio.h"
+@@ -223,6 +224,37 @@ void iap_handlepkt_mode2(const unsigned int len, const unsigned char *buf)
+                     btn |= BUTTON_RC_DOWN;
+             }
+ 
++            /* With an iPair the remote's Play/Pause (it also
++             * sends Pause when the headphones drop) would be read as
++             * Select in every menu and plugin: BUTTON_RC_PLAY is
++             * ACTION_STD_OK there. Pause or resume directly instead, once
++             * per press. */
++            {
++                static bool plab_play_down = false;
++
++                if (iap_plab_present())
++                {
++                    if (btn & BUTTON_RC_PLAY)
++                    {
++                        if (!plab_play_down)
++                        {
++                            int st = audio_status();
++
++                            plab_play_down = true;
++                            if (st & AUDIO_STATUS_PAUSE)
++                                audio_resume();
++                            else if (st & AUDIO_STATUS_PLAY)
++                                audio_pause();
++                        }
++                        btn &= ~BUTTON_RC_PLAY;
++                    }
++                    else
++                        plab_play_down = false;
++                }
++                else
++                    plab_play_down = false;
++            }
++
+             /* Commit the new button state in one go. The button driver
+              * reads iap_remotebtn from interrupt context, a transient
+              * BUTTON_NONE between two repeated button-down events would
+diff --git a/apps/misc.c b/apps/misc.c
+index 04e363ba2..31d5205a3 100644
+--- a/apps/misc.c
++++ b/apps/misc.c
+@@ -727,6 +727,9 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
+         case SYS_IAP_LOAD_PLAYLIST:
+             iap_load_playlist_ui();
+             return SYS_IAP_LOAD_PLAYLIST;
++        case SYS_IAP_PLAB_NOTIFY:
++            iap_plab_notify_ui();
++            return SYS_IAP_PLAB_NOTIFY;
+ #endif
+ #ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+         case SYS_FS_CHANGED:
+diff --git a/apps/plugin.c b/apps/plugin.c
+index 6f309f9b0..8b25eb7d3 100644
+--- a/apps/plugin.c
++++ b/apps/plugin.c
+@@ -101,6 +101,9 @@ extern struct battery_tables_t device_battery_tables; /* powermgmt.c */
+ /* File handle leak prophylaxis */
+ #include "bitarray.h"
+ #include "file_internal.h" /* for MAX_OPEN_FILES */
++#if defined(IPOD_ACCESSORY_PROTOCOL) || defined(PLAB_FAKE_DONGLE)
++#include "iap/iap-plab.h"
++#endif
+ 
+ #define PCOC_WRAPPER(_x_)   WRAPPER(_x_)
+ 
+@@ -896,6 +899,14 @@ static const struct plugin_api rockbox_api = {
+     /* new stuff at the end, sort into place next time
+        the API gets incompatible */
+     settings_apply,
++#if defined(IPOD_ACCESSORY_PROTOCOL) || defined(PLAB_FAKE_DONGLE)
++    iap_plab_link_up,
++    iap_plab_send,
++    iap_plab_recv,
++    iap_plab_flush,
++    iap_plab_present,
++    iap_plab_ui_open,
++#endif
+ };
+ 
+ static int plugin_buffer_handle;
+diff --git a/apps/plugin.h b/apps/plugin.h
+index ae6666851..685d2a204 100644
+--- a/apps/plugin.h
++++ b/apps/plugin.h
+@@ -180,7 +180,7 @@ int plugin_open(const char *plugin, const char *parameter);
+  * when this happens please take the opportunity to sort in
+  * any new functions "waiting" at the end of the list.
+  */
+-#define PLUGIN_API_VERSION 286
++#define PLUGIN_API_VERSION 288
+ 
+ /* 239 Marks the removal of ARCHOS HWCODEC and CHARCELL */
+ 
+@@ -1060,6 +1060,15 @@ struct plugin_api {
+     /* new stuff at the end, sort into place next time
+        the API gets incompatible */
+     void (*settings_apply)(bool read_disk);
++#if defined(IPOD_ACCESSORY_PROTOCOL) || defined(PLAB_FAKE_DONGLE)
++    /* PLAB accessory channel, used by the ipair plugin */
++    bool (*iap_plab_link_up)(void);
++    int (*iap_plab_send)(const unsigned char *data, int len);
++    int (*iap_plab_recv)(unsigned char *buf, int maxlen);
++    void (*iap_plab_flush)(void);
++    bool (*iap_plab_present)(void);
++    void (*iap_plab_ui_open)(bool open);
++#endif
+ };
+ 
+ /* plugin header */
+diff --git a/apps/plugins/CATEGORIES b/apps/plugins/CATEGORIES
+index f0beefc4c..60916e8b0 100644
+--- a/apps/plugins/CATEGORIES
++++ b/apps/plugins/CATEGORIES
+@@ -46,6 +46,7 @@ greyscale,demos
+ helloworld,demos
+ imageviewer,viewers
+ invadrox,games
++ipair,apps
+ iriver_flash,apps
+ iriverify,viewers
+ jackpot,games
+diff --git a/apps/plugins/SOURCES b/apps/plugins/SOURCES
+index f10d786d7..9e9955c55 100644
+--- a/apps/plugins/SOURCES
++++ b/apps/plugins/SOURCES
+@@ -2,6 +2,9 @@
+ #if !defined(SIMULATOR) && (CONFIG_BATTERY_MEASURE != 0)
+ battery_bench.c
+ #endif
++#if defined(IPOD_ACCESSORY_PROTOCOL) || defined(PLAB_FAKE_DONGLE)
++ipair.c
++#endif
+ #ifdef HAVE_TAGCACHE
+ db_folder_select.c
+ tagcache/tagcache.c
+diff --git a/apps/root_menu.c b/apps/root_menu.c
+index 918669b24..dd37f7232 100644
+--- a/apps/root_menu.c
++++ b/apps/root_menu.c
+@@ -543,6 +543,20 @@ MENUITEM_RETURNVALUE(playlists, ID2P(LANG_PLAYLISTS), GO_TO_PLAYLISTS_SCREEN,
+ MENUITEM_RETURNVALUE(system_menu_, ID2P(LANG_SYSTEM), GO_TO_SYSTEM_SCREEN,
+                      NULL, Icon_System_menu);
+ 
++#if defined(IPOD_ACCESSORY_PROTOCOL) || defined(PLAB_FAKE_DONGLE)
++/* Bluetooth settings of the iPair and iPair Pro, straight from the main
++ * menu. Hidden when the plugin is not installed. */
++#define IPAIR_PLUGIN PLUGIN_APPS_DIR "/Bluetooth.rock"
++static int ipair_open(void)
++{
++    if (plugin_load(IPAIR_PLUGIN, NULL) == PLUGIN_GOTO_WPS)
++        return GO_TO_WPS;
++    return 0;   /* stay in the main menu */
++}
++MENUITEM_FUNCTION(ipair_item, MENU_FUNC_CHECK_RETVAL, "Bluetooth",
++                  ipair_open, item_callback, Icon_Plugin);
++#endif
++
+ struct menu_item_ex root_menu_;
+ static struct menu_callback_with_desc root_menu_desc = {
+         item_callback, ID2P(LANG_ROCKBOX_TITLE), Icon_Rockbox };
+@@ -555,6 +569,9 @@ static struct menu_table menu_table[] = {
+     { "database", &db_browser },
+ #endif
+     { "wps", &wps_item },
++#if defined(IPOD_ACCESSORY_PROTOCOL) || defined(PLAB_FAKE_DONGLE)
++    { "ipair", &ipair_item },
++#endif
+     { "settings", &menu_ },
+ #ifdef HAVE_RECORDING
+     { "recording", &rec },
+@@ -617,6 +634,28 @@ void root_menu_load_from_cfg(void* setting, char *value)
+     }
+     if (!main_menu_added)
+         root_menu__[menu_item_count++] = (struct menu_item_ex *)&menu_;
++#if defined(IPOD_ACCESSORY_PROTOCOL) || defined(PLAB_FAKE_DONGLE)
++    /* Themes and older configs carry their own order without the
++     * Bluetooth item: put it back, right after "Now Playing" */
++    {
++        bool bt_added = false;
++        unsigned int at = 0;
++        for (i = 0; i < menu_item_count; i++)
++        {
++            if (root_menu__[i] == &ipair_item)
++                bt_added = true;
++            else if (root_menu__[i] == &wps_item)
++                at = i + 1;
++        }
++        if (!bt_added && menu_item_count < MAX_MENU_ITEMS)
++        {
++            for (i = menu_item_count; i > at; i--)
++                root_menu__[i] = root_menu__[i - 1];
++            root_menu__[at] = (struct menu_item_ex *)&ipair_item;
++            menu_item_count++;
++        }
++    }
++#endif
+     root_menu_.flags |= MENU_ITEM_COUNT(menu_item_count);
+     *(bool*)setting = true;
+ }
+@@ -687,6 +726,13 @@ static int item_callback(int action,
+                 if (global_settings.usemrb == 0)
+                     return ACTION_EXIT_MENUITEM;
+             }
++#if defined(IPOD_ACCESSORY_PROTOCOL) || defined(PLAB_FAKE_DONGLE)
++            else if (this_item == &ipair_item)
++            {
++                if (!file_exists(IPAIR_PLUGIN))
++                    return ACTION_EXIT_MENUITEM;
++            }
++#endif
+         break;
+     }
+     return action;
+diff --git a/firmware/export/iap.h b/firmware/export/iap.h
+index b88565aef..7b889f33c 100644
+--- a/firmware/export/iap.h
++++ b/firmware/export/iap.h
+@@ -50,6 +50,7 @@ extern bool iap_record(bool onoff);
+ #endif
+ void iap_reset_state(IF_IAP_MP_NONVOID(int port) ); /* 0 is dock, 1 is headphone */
+ void iap_load_playlist_ui(void);
++void iap_plab_notify_ui(void);
+ void iap_prepare_shutdown(bool save_playlist);
+ bool dbg_iap(void);
+ #endif
+diff --git a/firmware/kernel/include/queue.h b/firmware/kernel/include/queue.h
+index 07eb020b6..75a13670b 100644
+--- a/firmware/kernel/include/queue.h
++++ b/firmware/kernel/include/queue.h
+@@ -73,6 +73,7 @@
+ #define SYS_CALL_HUNG_UP          MAKE_SYS_EVENT(SYS_EVENT_CLS_MISC, 4)
+ #define SYS_VOLUME_CHANGED        MAKE_SYS_EVENT(SYS_EVENT_CLS_MISC, 5)
+ #define SYS_IAP_LOAD_PLAYLIST     MAKE_SYS_EVENT(SYS_EVENT_CLS_MISC, 6)
++#define SYS_IAP_PLAB_NOTIFY       MAKE_SYS_EVENT(SYS_EVENT_CLS_MISC, 7)
+ 
+ #define IS_SYSEVENT(ev)           ((ev & SYS_EVENT) == SYS_EVENT)
+ 
+diff --git a/tools/buildzip.pl b/tools/buildzip.pl
+index c18fdc6b2..5701c1ba4 100755
+--- a/tools/buildzip.pl
++++ b/tools/buildzip.pl
+@@ -562,6 +562,10 @@ sub buildzip {
+                 glob_mkdir("$temp_dir/rocks/$dir/sgt_puzzles");
+                 move("$temp_dir/rocks/${plugin}.rock", "$temp_dir/rocks/$dir/sgt_puzzles/${plugin}.rock");
+             }
++            elsif($plugin eq 'ipair') {
++                # shown by its file name in the plugin browser
++                move("$temp_dir/rocks/${plugin}.rock", "$temp_dir/rocks/$dir/Bluetooth.rock");
++            }
+             else {
+                 move("$temp_dir/rocks/${plugin}.rock", "$temp_dir/rocks/$dir/${plugin}.rock");
+             }
