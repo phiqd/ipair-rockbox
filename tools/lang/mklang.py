@@ -19,7 +19,7 @@ DISCONNECT CONNECT FIND_ANOTHER FORGET_SAVED DISCONNECTED_FROM DEEP BASS VOICE
 BRIGHT TREBLE OFF FULLER_LONG FULLER SOUND WHEEL_STYLE WHEEL_ADJUST WHEEL_HZ
 BANDS SELECT_DONE SELECT_HZ RESET_Q RESET NEVER N_MIN AUTO_OFF OFF_AFTER
 ALWAYS_ON SELECT_SAVE MENU_CANCEL SAVED MODEL SOFTWARE NOT_PLAYING PLUGIN ABOUT
-LOOK DARK LIGHT SETTINGS CONNECTING_IPAIR PLUG_IN ONE_MOMENT FOUND_BY_ITSELF
+LOOK DARK LIGHT SETTINGS CONNECTING_IPAIR PLUG_IN ONE_MOMENT
 PLUGGED_IN NEEDS_UPDATE UPDATE_HOW
 """.split()
 CORE = "CONNECTED DISCONNECTED UNPLUGGED PLUGGED".split()
@@ -104,7 +104,6 @@ Settings
 Connecting to iPair
 Plug in your iPair
 One moment
-It is found by itself, nothing to press.
 Plugged in
 Needs update
 Update your iPair with the iPair app to set the sound here
@@ -189,7 +188,6 @@ Cài đặt
 Đang nối với iPair
 Cắm iPair vào iPod
 Chờ một chút
-Máy tự nhận, không cần bấm gì thêm.
 Đã cắm vào iPod
 Cần cập nhật
 Cập nhật iPair bằng app iPair để chỉnh âm thanh ở đây
@@ -274,7 +272,6 @@ Einstellungen
 Verbinde mit iPair
 iPair einstecken
 Einen Moment
-Er wird von selbst erkannt.
 Eingesteckt
 Update nötig
 Aktualisiere den iPair mit der iPair-App, um den Klang hier einzustellen
@@ -359,7 +356,6 @@ Réglages
 Connexion à iPair
 Branchez votre iPair
 Un instant
-Il est reconnu tout seul.
 Branché
 À mettre à jour
 Mettez l'iPair à jour avec l'app iPair pour régler le son ici
@@ -444,7 +440,6 @@ Ajustes
 Conectando con iPair
 Conecta tu iPair
 Un momento
-Se reconoce solo, no hay que pulsar nada.
 Enchufado
 Actualizar
 Actualiza el iPair con la app iPair para ajustar el sonido aquí
@@ -529,7 +524,6 @@ Impostazioni
 Connessione a iPair
 Collega il tuo iPair
 Un momento
-Viene riconosciuto da solo.
 Collegato
 Da aggiornare
 Aggiorna iPair con l'app iPair per regolare il suono qui
@@ -614,7 +608,6 @@ Ajustes
 Conectando ao iPair
 Conecte o seu iPair
 Um momento
-Ele é reconhecido sozinho.
 Conectado ao iPod
 Atualizar
 Atualize o iPair com o app iPair para ajustar o som aqui
@@ -699,7 +692,6 @@ Instellingen
 Verbinden met iPair
 Sluit je iPair aan
 Een moment
-Hij wordt vanzelf herkend.
 Aangesloten
 Update nodig
 Werk de iPair bij met de iPair-app om het geluid hier in te stellen
@@ -784,7 +776,6 @@ Ustawienia
 Łączenie z iPair
 Podłącz iPair
 Chwileczkę
-Zostanie wykryty sam.
 Podłączony
 Aktualizuj
 Zaktualizuj iPair w aplikacji iPair, aby ustawiać tu dźwięk
@@ -869,7 +860,6 @@ Nastavení
 Připojování k iPair
 Připojte iPair
 Okamžik
-Rozpozná se sám.
 Připojen k iPodu
 Aktualizovat
 Aktualizujte iPair v aplikaci iPair, abyste zde nastavili zvuk
@@ -954,7 +944,6 @@ Inställningar
 Ansluter till iPair
 Anslut din iPair
 Ett ögonblick
-Den hittas av sig själv.
 Inkopplad
 Uppdatera
 Uppdatera iPair med iPair-appen för att ställa in ljudet här
@@ -1039,7 +1028,6 @@ Ayarlar
 iPair'e bağlanıyor
 iPair'i takın
 Bir dakika
-Kendiliğinden tanınır.
 Takılı
 Güncelleyin
 Sesi buradan ayarlamak için iPair'i iPair uygulamasıyla güncelleyin
@@ -1124,7 +1112,6 @@ Menu: отмена
 Подключение к iPair
 Подключите iPair
 Минуту
-Он определится сам.
 Подключён к iPod
 Обновите
 Обновите iPair в приложении iPair, чтобы настраивать звук здесь
@@ -1209,7 +1196,6 @@ Menu: скасувати
 Підключення до iPair
 Підключіть iPair
 Хвилинку
-Він визначиться сам.
 Підключено до iPod
 Оновіть
 Оновіть iPair у застосунку iPair, щоб налаштовувати звук тут
@@ -1294,7 +1280,6 @@ Menu: 中止
 iPairに接続中
 iPairを接続してください
 お待ちください
-自動で認識されます。
 iPodに接続済み
 要更新
 ここで音を調整するには、iPairアプリでiPairを更新してください
@@ -1379,7 +1364,6 @@ Menu: 취소
 iPair에 연결 중
 iPair를 꽂으세요
 잠시만요
-자동으로 인식됩니다.
 iPod에 꽂힘
 업데이트 필요
 여기서 소리를 조절하려면 iPair 앱으로 iPair를 업데이트하세요
@@ -1464,7 +1448,6 @@ Menu: 取消
 正在连接 iPair
 请插入 iPair
 请稍候
-会自动识别，无需按键。
 已插入 iPod
 需要更新
 请用 iPair 应用更新 iPair，然后在这里调节声音
@@ -1549,7 +1532,6 @@ Menu: 取消
 正在連線 iPair
 請插入 iPair
 請稍候
-會自動辨識，無需按鍵。
 已插入 iPod
 需要更新
 請用 iPair 應用程式更新 iPair，再於此調整聲音

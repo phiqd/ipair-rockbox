@@ -7,13 +7,13 @@ from PIL import Image, ImageOps
 H = os.path.dirname(os.path.abspath(__file__))
 names = list(json.load(open(H + '/icons.json')))
 
-# cond, icon sizes (small, big), stroke, header picture box, big picture width, colour
+# cond, icon sizes (small, big), stroke, header picture box, big picture box, colour
 CLS = [
- ('LCD_WIDTH >= 320',                        22, 34, 2,   (96, 70), 150, True),
- ('LCD_WIDTH >= 220',                        17, 25, 2,   (62, 46), 100, True),
- ('LCD_DEPTH >= 16',                         14, 20, 2.6, (42, 31),  76, True),
- ('LCD_WIDTH >= 160',                        13, 21, 2.6, None,      76, False),
- ('1',                                       11, 19, 2.6, None,      62, False),
+ ('LCD_WIDTH >= 320',                        22, 34, 2,   (96, 70), (150, 140), True),
+ ('LCD_WIDTH >= 220',                        17, 25, 2,   (62, 46), (100, 100), True),
+ ('LCD_DEPTH >= 16',                         14, 20, 2.6, (42, 31),  (76, 75), True),
+ ('LCD_WIDTH >= 160',                        13, 21, 2.6, None,      (76, 75), False),
+ ('1',                                       11, 19, 2.6, None,      (62, 61), False),
 ]
 
 def nibbles(v):
@@ -62,7 +62,8 @@ for n, (cond, small, big, stroke, box, wide, colour) in enumerate(CLS):
             out.append(arr('unsigned char', 'ic_%s_%s' % (tag, nm.lower()), data))
         out.append('static const unsigned char * const icons_%s[IC_COUNT] = {' % tag)
         out += ['    [IC_%s] = ic_%s_%s,' % (nm, tag, nm.lower()) for nm in use] + ['};', '']
-    pics = [('big', 'std', (wide, 999))]
+    # any: a drawing for both models, for the screen without an iPair
+    pics = [('any', 'any' if colour else 'any_grey', wide), ('big', 'std', wide), ('big_pro', 'pro', wide)]
     if box: pics += [('std', 'std', box), ('pro', 'pro', box)]
     for nm, src, bx in pics:
         (w, h), px = picture(src, bx)

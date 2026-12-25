@@ -8,17 +8,19 @@ Control an **iPair** or **iPair Pro** Bluetooth adapter on the screen of an iPod
 
 | | | |
 |---|---|---|
+| ![No iPair yet](screenshots/plug.png) | ![iPair found](screenshots/found.png) | ![iPair Pro found](screenshots/found-pro.png) |
 | ![Main menu](screenshots/menu.png) | ![iPair](screenshots/home.png) | ![Sound](screenshots/sound.png) |
 | ![Band frequency](screenshots/frequency.png) | ![Find devices](screenshots/find.png) | ![Dark look](screenshots/dark.png) |
 
 ## What it does
 
+- Shows whether an iPair or an iPair Pro is plugged in
 - Find, connect and forget Bluetooth headphones and speakers
 - Sound styles, a 5-band equalizer with adjustable frequencies, fuller sound at low volume
 - Volume in step with the click wheel, auto-off timer
 - Uses the language, font and colours set in Rockbox. 18 languages, English for all others
 
-The plugin opens from **Bluetooth** in the main menu. Sound settings need iPair firmware 2.15.0 or later.
+The plugin opens from **Bluetooth** in the main menu. Sound settings and telling iPair from iPair Pro need iPair firmware 2.15.0 or later.
 
 ## iPods
 
@@ -31,7 +33,7 @@ The plugin opens from **Bluetooth** in the main menu. Sound settings need iPair 
 | `ipodmini1g`, `ipodmini2g` | mini |
 | `ipodnano1g`, `ipodnano2g`, `ipodnano3g` | nano 1G, 2G, 3G |
 
-Status: version 2.1 was tested in the Rockbox simulator with a simulated iPair. Reports from real iPods are welcome.
+Status: version 2.2 was tested in the Rockbox simulator with a simulated iPair. Reports from real iPods are welcome.
 
 ## Build
 
@@ -76,6 +78,6 @@ Plugin để điều khiển **iPair** và **iPair Pro** ngay trên màn hình i
 
 Cách build: cài bộ công cụ của Rockbox, rồi chạy 4 lệnh ở phần [Build](#build). Đổi `ipodvideo` thành đời iPod của bạn theo bảng ở trên. Giải nén file `rockbox-full.zip` vào gốc ổ iPod.
 
-Bản 2.1 mới chạy thử trên iPod giả lập. Chỉnh âm thanh cần firmware iPair từ 2.15.0.
+Bản 2.2 mới chạy thử trên iPod giả lập. Chỉnh âm thanh và nhận ra iPair hay iPair Pro cần firmware iPair từ 2.15.0.
 
 Giấy phép: GPL phiên bản 2 trở lên, giống Rockbox.

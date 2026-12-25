@@ -23,7 +23,7 @@
 #include "ipair_art.h"
 #include "ipair_lang.h"
 
-#define APP_VERSION     "2.1"
+#define APP_VERSION     "2.2"
 #define PROTO_VER       3
 
 /* Requests (iPod -> iPair), the reply is CMD | 0x80 */
@@ -2303,15 +2303,36 @@ static void settings_screen(void)
  * The first screen
  * ------------------------------------------------------------------- */
 
-/* No iPair yet. busy: it is there, its state is being loaded */
-static void plug_draw(bool busy)
+enum {
+    PLUG_NONE,      /* no iPair yet */
+    PLUG_LOADING,   /* it is there, its state is being loaded */
+    PLUG_FOUND      /* it answered: show which one it is */
+};
+
+static void plug_draw(int state)
 {
-    const char *s = busy ? T(S_ONE_MOMENT) : T(S_FOUND_BY_ITSELF);
-    int w = LCD_WIDTH - 2*PAD;
-    int th = font_h + paragraph(0, 0, w, s, 0, 0, CENTRE, 2, false);
+    const struct art_pic *p = &pic_any;
+    const char *s = T(S_PLUG_IN), *s2 = NULL;
+    int w = LCD_WIDTH - 2*PAD, th = 2*font_h;
     int ty = MIN(LCD_HEIGHT * 64/100, LCD_HEIGHT - th - PAD);
     unsigned top = pal.play, bottom = pal.play, fg = pal.onplay;
 
+    if (state == PLUG_LOADING)
+    {
+        s = T(S_CONNECTING_IPAIR);
+        s2 = T(S_ONE_MOMENT);
+    }
+    else if (state == PLUG_FOUND)
+    {
+        s = model_name();
+        s2 = T(S_PLUGGED_IN);
+        if (pair.model)     /* old software does not tell the model */
+            p = pair.model == MODEL_PRO ? &pic_big_pro : &pic_big;
+#ifdef HAVE_LCD_COLOR
+        if (pair.model && ty < p->h)
+            p = pair.model == MODEL_PRO ? &pic_pro : &pic_std;
+#endif
+    }
 #ifdef HAVE_LCD_COLOR
     bottom = HEX(0x1947C6);
 #else
@@ -2320,14 +2341,26 @@ static void plug_draw(bool busy)
 #endif
     box(0, 0, LCD_WIDTH, ty, top);
     box(0, ty, LCD_WIDTH, LCD_HEIGHT - ty, bottom);
-    if (ty >= pic_big.h)
-        picture(&pic_big, (LCD_WIDTH - pic_big.w) / 2, (ty - pic_big.h + 1) / 2,
-                top);
+    if (ty >= p->h)
+        picture(p, (LCD_WIDTH - p->w) / 2, (ty - p->h + 1) / 2, top);
+    if (!s2)
+        th = font_h;
     ty += (LCD_HEIGHT - ty - th) / 2;
-    text(PAD, ty, w, busy ? T(S_CONNECTING_IPAIR) : T(S_PLUG_IN), fg, bottom,
-         CENTRE);
-    paragraph(PAD, ty + font_h, w, s, fg, bottom, CENTRE, 2, true);
+    text(PAD, ty, w, s, fg, bottom, CENTRE);
+    if (s2)
+        text(PAD, ty + font_h, w, s2, fg, bottom, CENTRE);
     rb->lcd_update();
+}
+
+/* Which iPair it is, for a moment or until a key */
+static void show_found(void)
+{
+    long end = *rb->current_tick + HZ*3/2;
+
+    plug_draw(PLUG_FOUND);
+    while (TIME_BEFORE(*rb->current_tick, end))
+        if (wait_key(HZ/10) != K_NONE)
+            break;
 }
 
 #ifdef HAVE_LCD_COLOR
@@ -2392,7 +2425,7 @@ static void go_offline(void)
 static void go_online(void)
 {
     arrived = false;
-    plug_draw(true);
+    plug_draw(PLUG_LOADING);
     rb->iap_plab_flush();
     if (!load_hello())
     {
@@ -2404,6 +2437,7 @@ static void go_online(void)
     load_saved();
     if (HAS_SOUND && !load_sound(CMD_GET_SOUND))
         pair.caps &= ~CAP_SOUND;
+    show_found();
 }
 
 static void main_screen(void)
@@ -2434,7 +2468,7 @@ static void main_screen(void)
             home_draw(&l);
         }
         else
-            plug_draw(false);
+            plug_draw(PLUG_NONE);
 
         k = wait_key(HZ/2);
         if (k == K_BACK || k == K_LEFT)
