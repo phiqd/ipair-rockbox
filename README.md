@@ -22,6 +22,14 @@ Control an **iPair** or **iPair Pro** Bluetooth adapter on the screen of an iPod
 
 The plugin opens from **Bluetooth** in the main menu. Sound settings and telling iPair from iPair Pro need iPair firmware 2.15.0 or later.
 
+## Download
+
+Get the zip for your iPod from [Releases](https://github.com/phiqd/ipair-rockbox/releases/latest). The iPod needs the Rockbox bootloader first, see [Rockbox Utility](https://www.rockbox.org/wiki/RockboxUtility).
+
+Unpack the zip to the root of the iPod and let it overwrite files in `.rockbox`. Do not delete the old `.rockbox` folder: your settings are in it. In the macOS Finder choose **Merge**, not Replace. Then restart the iPod.
+
+The zip holds a complete Rockbox (development version 3a299f5 with the iPair changes), so it replaces the Rockbox on your iPod. Music, playlists, themes and settings stay.
+
 ## iPods
 
 | Target | iPod |
@@ -33,7 +41,7 @@ The plugin opens from **Bluetooth** in the main menu. Sound settings and telling
 | `ipodmini1g`, `ipodmini2g` | mini |
 | `ipodnano1g`, `ipodnano2g`, `ipodnano3g` | nano 1G, 2G, 3G |
 
-Status: version 2.3 was tested in the Rockbox simulator with a simulated iPair. Reports from real iPods are welcome.
+Status: version 2.3 works on real hardware, but not every iPod model has been tried. Reports are welcome.
 
 ## Build
 
@@ -76,8 +84,12 @@ iPod is a trademark of Apple Inc. This project is not affiliated with Apple or t
 
 Plugin để điều khiển **iPair** và **iPair Pro** ngay trên màn hình iPod chạy Rockbox: tìm và chọn tai nghe, loa; chọn kiểu âm, chỉnh 5 cột; hẹn giờ tự tắt. Mở ở mục **Bluetooth** trong menu chính.
 
+**Tải về:** lấy file zip đúng đời iPod ở trang [Releases](https://github.com/phiqd/ipair-rockbox/releases/latest). iPod phải cài sẵn bootloader Rockbox. Giải nén vào gốc ổ iPod và chép đè thư mục `.rockbox`, đừng xóa thư mục cũ vì cài đặt nằm trong đó. Trên máy Mac chọn **Merge** (gộp), không chọn Replace. Chép xong thì khởi động lại iPod.
+
+Bộ này có cả Rockbox (bản dev 3a299f5) nên sẽ thay bản Rockbox đang có trên iPod. Nhạc, playlist, theme và cài đặt vẫn giữ.
+
 Cách build: cài bộ công cụ của Rockbox, rồi chạy 4 lệnh ở phần [Build](#build). Đổi `ipodvideo` thành đời iPod của bạn theo bảng ở trên. Giải nén file `rockbox-full.zip` vào gốc ổ iPod.
 
-Bản 2.3 mới chạy thử trên iPod giả lập. Chỉnh âm thanh và nhận ra iPair hay iPair Pro cần firmware iPair từ 2.15.0.
+Bản 2.3 đã chạy được trên máy thật, nhưng chưa thử hết các đời iPod. Chỉnh âm thanh và nhận ra iPair hay iPair Pro cần firmware iPair từ 2.15.0.
 
 Giấy phép: GPL phiên bản 2 trở lên, giống Rockbox.
