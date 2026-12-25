@@ -48,6 +48,15 @@ def picture(src, box):
         px.append(tuple(min(255, p.getpixel((x, y)) * 255 // max(1, al)) for p in pre) + (al,))
     return size, px
 
+def rgb565(r, g, b):
+    # the black case: neutral greys, and one level for its flat front, or
+    # 16 bit colour turns the soft shading into green and black patches
+    if max(r, g, b) < 72 and max(r, g, b) - min(r, g, b) < 10:
+        m = (r + g + b) / 3
+        v = 2 if m < 33 else round(m / 8.23)
+        return (v << 11) | (v << 6) | v
+    return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+
 out = ['/* Made by mkart.py from the iPair tools, do not edit */', '#ifndef IPAIR_ART_H', '#define IPAIR_ART_H', '',
        'enum {', '    IC_NONE = -1,'] + ['    IC_%s,' % n for n in names] + ['    IC_COUNT', '};', '',
        'struct art_pic {', '    int w, h;', '    const unsigned short *rgb;      /* RGB565, colour LCDs */',
@@ -58,7 +67,7 @@ for n, (cond, small, big, stroke, box, wide, colour) in enumerate(CLS):
     for tag, size in (('s', small), ('l', big)):
         use = names if tag == 's' else ['BT', 'PHONES', 'SPEAKER', 'CAR', 'CHECK', 'CLOSE']
         for nm in use:
-            data = nibbles(min(15, (p + 8) // 17) for p in icon(nm, size, stroke).getdata())
+            data = nibbles(min(15, (p + 8) // 17) for p in icon(nm, size, stroke).tobytes())
             out.append(arr('unsigned char', 'ic_%s_%s' % (tag, nm.lower()), data))
         out.append('static const unsigned char * const icons_%s[IC_COUNT] = {' % tag)
         out += ['    [IC_%s] = ic_%s_%s,' % (nm, tag, nm.lower()) for nm in use] + ['};', '']
@@ -68,14 +77,16 @@ for n, (cond, small, big, stroke, box, wide, colour) in enumerate(CLS):
     for nm, src, bx in pics:
         (w, h), px = picture(src, bx)
         if colour:
-            out.append(arr('unsigned short', 'pic_%s_rgb' % nm, [((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3) for r, g, b, a in px], '0x%04x'))
+            out.append(arr('unsigned short', 'pic_%s_rgb' % nm, [rgb565(r, g, b) for r, g, b, a in px], '0x%04x'))
             out.append(arr('unsigned char', 'pic_%s_a' % nm, nibbles(min(15, (a + 8) // 17) for *_, a in px)))
             out += ['static const struct art_pic pic_%s = { %d, %d, pic_%s_rgb, pic_%s_a };' % (nm, w, h, nm, nm), '']
         else:
             grey = []
-            for r, g, b, a in px:
+            for i, (r, g, b, a) in enumerate(px):
                 l = (r * 3 + g * 6 + b) // 10
-                grey.append((0x80 | (0 if l < 60 else 1 if l < 128 else 2 if l < 225 else 3)) if a >= 128 else 0)
+                # the metal of the connector (above the case) in one grey
+                plug = src != 'any_grey' and i < w * h // 2 and px[i // w * w + 1][3] < 128
+                grey.append((0x80 | (0 if l < 60 else 2 if plug else 1 if l < 128 else 2 if l < 225 else 3)) if a >= 128 else 0)
             out.append(arr('unsigned char', 'pic_%s_a' % nm, grey))
             out += ['static const struct art_pic pic_%s = { %d, %d, 0, pic_%s_a };' % (nm, w, h, nm), '']
 out += ['#endif /* LCD */', '', '#endif /* IPAIR_ART_H */', '']

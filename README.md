@@ -33,7 +33,7 @@ The plugin opens from **Bluetooth** in the main menu. Sound settings and telling
 | `ipodmini1g`, `ipodmini2g` | mini |
 | `ipodnano1g`, `ipodnano2g`, `ipodnano3g` | nano 1G, 2G, 3G |
 
-Status: version 2.2 was tested in the Rockbox simulator with a simulated iPair. Reports from real iPods are welcome.
+Status: version 2.3 was tested in the Rockbox simulator with a simulated iPair. Reports from real iPods are welcome.
 
 ## Build
 
@@ -78,6 +78,6 @@ Plugin để điều khiển **iPair** và **iPair Pro** ngay trên màn hình i
 
 Cách build: cài bộ công cụ của Rockbox, rồi chạy 4 lệnh ở phần [Build](#build). Đổi `ipodvideo` thành đời iPod của bạn theo bảng ở trên. Giải nén file `rockbox-full.zip` vào gốc ổ iPod.
 
-Bản 2.2 mới chạy thử trên iPod giả lập. Chỉnh âm thanh và nhận ra iPair hay iPair Pro cần firmware iPair từ 2.15.0.
+Bản 2.3 mới chạy thử trên iPod giả lập. Chỉnh âm thanh và nhận ra iPair hay iPair Pro cần firmware iPair từ 2.15.0.
 
 Giấy phép: GPL phiên bản 2 trở lên, giống Rockbox.

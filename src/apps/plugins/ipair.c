@@ -23,7 +23,7 @@
 #include "ipair_art.h"
 #include "ipair_lang.h"
 
-#define APP_VERSION     "2.2"
+#define APP_VERSION     "2.3"
 #define PROTO_VER       3
 
 /* Requests (iPod -> iPair), the reply is CMD | 0x80 */
