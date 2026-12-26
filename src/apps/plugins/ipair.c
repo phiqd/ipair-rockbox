@@ -23,7 +23,7 @@
 #include "ipair_art.h"
 #include "ipair_lang.h"
 
-#define APP_VERSION     "2.3"
+#define APP_VERSION     "2.4"
 #define PROTO_VER       3
 
 /* Requests (iPod -> iPair), the reply is CMD | 0x80 */
@@ -651,14 +651,15 @@ static void set_palette(void)
     pal.sel2  = HEX(0xD3DEFF);
 }
 #else
+/* The two greys are hard to tell from black and white on these screens, so
+ * text is always black on white or white on black. Grey is only for lines. */
 static void set_palette(void)
 {
     pal.bg = pal.soft = pal.onblue = pal.onplay = pal.onsel = LCD_WHITE;
-    pal.head = pal.sel2 = LCD_WHITE;
-    pal.ring = pal.line = pal.wait = pal.off = pal.tint = LCD_LIGHTGRAY;
-    pal.mut = LCD_DARKGRAY;
+    pal.head = pal.sel2 = pal.wait = pal.off = pal.tint = LCD_WHITE;
+    pal.ring = pal.line = LCD_DARKGRAY;
     pal.ink = pal.blue = pal.bad = pal.play = pal.onwait = LCD_BLACK;
-    pal.sel = LCD_BLACK;
+    pal.sel = pal.mut = LCD_BLACK;
 }
 #endif
 
@@ -726,6 +727,20 @@ static void rbox(int x, int y, int w, int h, int r, unsigned c, unsigned bg)
             dot(x + cx, y + h - 1 - cy, c, bg, in);
             dot(x + w - 1 - cx, y + h - 1 - cy, c, bg, in);
         }
+}
+
+/* A box for something that is not selected: tinted, or only its outline
+ * where there are no colours */
+static void quiet_box(int x, int y, int w, int h, int r, unsigned c,
+                      unsigned bg)
+{
+#ifdef HAVE_LCD_COLOR
+    rbox(x, y, w, h, r, c, bg);
+#else
+    (void)c;
+    rbox(x, y, w, h, r, pal.ink, bg);
+    rbox(x + 1, y + 1, w - 2, h - 2, r - 1, bg, pal.ink);
+#endif
 }
 
 static void draw_icon(const unsigned char * const *set, int id, int size,
@@ -1010,6 +1025,9 @@ static void band(int y, unsigned bg, unsigned fg, int icon, const char *l1,
     int x = PAD, w = LCD_WIDTH - 3*PAD - ICON_L;
 
     box(0, y, LCD_WIDTH, band_h, bg);
+#ifndef HAVE_LCD_COLOR
+    box(0, y + band_h - 1, LCD_WIDTH, 1, pal.ink);
+#endif
     icon_l(icon, x, y + (band_h - ICON_L) / 2, fg, bg);
     x += ICON_L + PAD;
     if (band_2_lines)
@@ -1202,9 +1220,16 @@ static bool confirm(const char *question, const char *yes)
             w = (room + w0 - w1) / 2;
         for (i = 0; i < 2; i++)
         {
+#ifdef HAVE_LCD_COLOR
             unsigned bg = i == sel ? pal.sel : pal.ring;
+#else
+            unsigned bg = i == sel ? pal.sel : pal.bg;
+#endif
 
-            rbox(x, y, w, bh, RADIUS, bg, pal.bg);
+            if (i == sel)
+                rbox(x, y, w, bh, RADIUS, bg, pal.bg);
+            else
+                quiet_box(x, y, w, bh, RADIUS, bg, pal.bg);
             textv(x + 1, y, w - 2, bh, label[i],
                   i == sel ? pal.onsel : pal.ink, bg, CENTRE);
             x += w + gap;
@@ -1304,6 +1329,13 @@ static void signal_bars(int right, int y, int rssi, unsigned c, unsigned bg,
     for (i = 0; i < 4; i++)
     {
         int h = (i + 1) * (LCD_WIDTH >= 320 ? 4 : LCD_WIDTH >= 220 ? 3 : 2) + 1;
+#ifndef HAVE_LCD_COLOR
+        if (i >= n)         /* only a dot, a grey bar looks like a black one */
+        {
+            h = 1;
+            dim = c;
+        }
+#endif
         box(right - (4 - i)*step, y - h, bw, h, i < n ? c : dim);
     }
 }
@@ -1850,7 +1882,10 @@ static void draw_styles(bool focus)
 
         if (x + cw > 0 && x < LCD_WIDTH)
         {
-            rbox(x, sl.chip_y, cw, sl.chip_h, RADIUS, bg, pal.bg);
+            if (on && !focus)
+                quiet_box(x, sl.chip_y, cw, sl.chip_h, RADIUS, bg, pal.bg);
+            else
+                rbox(x, sl.chip_y, cw, sl.chip_h, RADIUS, bg, pal.bg);
             put(x + pad, sl.chip_y + (sl.chip_h - font_h + 1)/2, style_name(i),
                 c, bg);
         }
@@ -1869,29 +1904,31 @@ static void draw_bands(int focus, bool edit_freq)
         int mid = sl.trk_y + sl.trk_h/2, g = snd.gain[i];
         int len = MIN(ABS(g), GAIN_MAX) * (sl.trk_h/2 - 3) / GAIN_MAX;
         bool on = focus == F_BAND + i;
-        unsigned track = on ? pal.tint : pal.ring;
+#ifdef HAVE_LCD_COLOR
+        unsigned bar = pal.blue, knob = pal.ink, zero = pal.mut;
 
-        rbox(tx, sl.trk_y, TRK_W, sl.trk_h, RADIUS, track, pal.bg);
-#ifndef HAVE_LCD_COLOR
-        rbox(tx + 1, sl.trk_y + 1, TRK_W - 2, sl.trk_h - 2, RADIUS - 1,
-             on ? LCD_LIGHTGRAY : pal.bg, track);
+        rbox(tx, sl.trk_y, TRK_W, sl.trk_h, RADIUS, on ? pal.tint : pal.ring,
+             pal.bg);
+#else
+        /* the selected one is white on black */
+        unsigned bar = on ? pal.bg : pal.ink, knob = bar, zero = bar;
+
         if (on)
-        {
-            rb->lcd_set_foreground(LCD_BLACK);
-            rb->lcd_drawrect(tx, sl.trk_y, TRK_W, sl.trk_h);
-        }
+            rbox(tx, sl.trk_y, TRK_W, sl.trk_h, RADIUS, pal.ink, pal.bg);
+        else
+            quiet_box(tx, sl.trk_y, TRK_W, sl.trk_h, RADIUS, pal.bg, pal.bg);
 #endif
         if (!snd.on)
             len = 0;
         if (len)
-            box(tx + (LCD_DEPTH < 16), g > 0 ? mid - len : mid,
-                TRK_W - 2*(LCD_DEPTH < 16), len, pal.blue);
+            box(tx + 2*(LCD_DEPTH < 16), g > 0 ? mid - len : mid,
+                TRK_W - 4*(LCD_DEPTH < 16), len, bar);
         else
-            box(tx + 2, mid, TRK_W - 4, 1, pal.mut);
+            box(tx + 2, mid, TRK_W - 4, 1, zero);
         {
             int hh = LCD_WIDTH >= 320 ? 4 : LCD_WIDTH >= 220 ? 3 : 2;
             int y = (g > 0 ? mid - len : mid + len) - hh/2;
-            rbox(tx + 3, y, TRK_W - 6, hh, hh/2, pal.ink, pal.blue);
+            rbox(tx + 3, y, TRK_W - 6, hh, hh/2, knob, bar);
         }
 
         format_db(s, sizeof(s), g);
@@ -1931,7 +1968,11 @@ static void slider(int x, int y, int w, int h, int v, int max, unsigned c,
 {
     int t = MAX(3, h / 3), k = x + (w - h) * v / max;
 
-    rbox(x, y + (h - t)/2, w, t, t/2, LCD_DEPTH < 16 ? pal.line : pal.ring, bg);
+#ifdef HAVE_LCD_COLOR
+    rbox(x, y + (h - t)/2, w, t, t/2, pal.ring, bg);
+#else
+    box(x, y + h/2, w, 1, pal.ink);
+#endif
     if (v)
         rbox(x, y + (h - t)/2, k - x + h/2, t, t/2, c, bg);
     rbox(k, y, h, h, h/2, c, bg);
@@ -1950,7 +1991,7 @@ static void draw_fuller(bool focus)
 
 #ifndef HAVE_LCD_COLOR
     bg = pal.bg;
-    c = focus ? LCD_BLACK : LCD_DARKGRAY;
+    c = pal.ink;
     if (focus)
     {
         rbox(m, sl.full_y, LCD_WIDTH - 2*m, sl.full_h, RADIUS, pal.ink, bg);
@@ -2401,6 +2442,9 @@ static void home_draw(struct list *l)
               LEFT);
     }
     state_band(head_h);
+#ifndef HAVE_LCD_COLOR
+    box(0, head_h, LCD_WIDTH, 1, pal.ink);
+#endif
 
     l->n = 0;
     add_row(l, IC_SOUND, 0, T(S_SOUND), HAS_SOUND ? style_name(current_style())

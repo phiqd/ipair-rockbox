@@ -56,7 +56,7 @@ On a Mac, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>.</kbd> in Finder to see the 
 
 The zip holds a complete Rockbox (development version 3a299f5 with the iPair changes), so it replaces the Rockbox on your iPod. Music, playlists, themes and settings stay.
 
-Version 2.3 works on real hardware, but not every iPod model has been tried. Reports are welcome.
+Version 2.3 works on real hardware, but not every iPod model has been tried. Version 2.4 only makes the black and white screens (4G, mini) easier to read. Reports are welcome.
 
 ## License
 
