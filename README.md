@@ -20,7 +20,7 @@ Control an **iPair** or **iPair Pro** Bluetooth adapter on the screen of an iPod
 - Volume in step with the click wheel, auto-off timer
 - Uses the language, font and colours set in Rockbox. 18 languages, English for all others
 
-The plugin opens from **Bluetooth** in the main menu. Works best with iPair firmware 1.0.26 or later. To update your iPair, use the [iPair web app](https://phiqd.github.io/ipair/).
+The plugin opens from **Bluetooth** in the main menu. Works best with iPair firmware 1.0.26 or later. To update your iPair, use the [iPair web app](https://plab-io-vn.github.io/).
 
 ## Install
 
@@ -44,15 +44,15 @@ On a Mac, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>.</kbd> in Finder to see the 
 
 | iPod | Download |
 |---|---|
-| video (5G, 5.5G) | [ipodvideo](https://github.com/phiqd/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodvideo.zip) |
-| classic (6G, 6.5G, 7G) | [ipod6g](https://github.com/phiqd/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipod6g.zip) |
-| photo, color | [ipodcolor](https://github.com/phiqd/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodcolor.zip) |
-| 4G, greyscale | [ipod4g](https://github.com/phiqd/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipod4g.zip) |
-| mini 1G | [ipodmini1g](https://github.com/phiqd/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodmini1g.zip) |
-| mini 2G | [ipodmini2g](https://github.com/phiqd/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodmini2g.zip) |
-| nano 1G | [ipodnano1g](https://github.com/phiqd/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodnano1g.zip) |
-| nano 2G | [ipodnano2g](https://github.com/phiqd/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodnano2g.zip) |
-| nano 3G (experimental) | [ipodnano3g](https://github.com/phiqd/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodnano3g.zip) |
+| video (5G, 5.5G) | [ipodvideo](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodvideo.zip) |
+| classic (6G, 6.5G, 7G) | [ipod6g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipod6g.zip) |
+| photo, color | [ipodcolor](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodcolor.zip) |
+| 4G, greyscale | [ipod4g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipod4g.zip) |
+| mini 1G | [ipodmini1g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodmini1g.zip) |
+| mini 2G | [ipodmini2g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodmini2g.zip) |
+| nano 1G | [ipodnano1g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodnano1g.zip) |
+| nano 2G | [ipodnano2g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodnano2g.zip) |
+| nano 3G (experimental) | [ipodnano3g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodnano3g.zip) |
 
 The zip holds a complete Rockbox (development version 3a299f5 with the iPair changes), so it replaces the Rockbox on your iPod. Music, playlists, themes and settings stay.
 
