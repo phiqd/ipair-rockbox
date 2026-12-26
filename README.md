@@ -20,7 +20,7 @@ Control an **iPair** or **iPair Pro** Bluetooth adapter on the screen of an iPod
 - Volume in step with the click wheel, auto-off timer
 - Uses the language, font and colours set in Rockbox. 18 languages, English for all others
 
-The plugin opens from **Bluetooth** in the main menu. Sound settings and telling iPair from iPair Pro need iPair firmware 2.15.0 or later.
+The plugin opens from **Bluetooth** in the main menu. Works best with iPair firmware 1.0.26 or later. To update your iPair, use the [iPair web app](https://phiqd.github.io/ipair/).
 
 ## Install
 
