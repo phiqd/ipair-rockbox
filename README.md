@@ -52,7 +52,6 @@ On a Mac, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>.</kbd> in Finder to see the 
 | mini 2G | [ipodmini2g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodmini2g.zip) |
 | nano 1G | [ipodnano1g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodnano1g.zip) |
 | nano 2G | [ipodnano2g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodnano2g.zip) |
-| nano 3G (experimental) | [ipodnano3g](https://github.com/plab-io-vn/ipair-rockbox/releases/latest/download/iPair_Rockbox_ipodnano3g.zip) |
 
 The zip holds a complete Rockbox (development version 3a299f5 with the iPair changes), so it replaces the Rockbox on your iPod. Music, playlists, themes and settings stay.
 
